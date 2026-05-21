@@ -1,0 +1,15 @@
+name: StockMarket
+version: '${version}'
+
+main: fr.antidino.stockMarket.StockMarket
+api-version: '1.21'
+
+authors: [ Antidino ]
+depend: [Vault]
+commands:
+  stock:
+    permission: stockmarket.trade
+    description: open gui interface to trade
+  updateactions:
+    permission: stockmarket.checkaction
+    description: update value actionss

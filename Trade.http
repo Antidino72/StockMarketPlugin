@@ -1,0 +1,5 @@
+### GET request to example server
+GET https://finnhub.io/api/v1/quote
+    ?generated-in=IntelliJ IDEA
+
+###

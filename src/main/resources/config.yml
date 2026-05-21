@@ -1,0 +1,11 @@
+api-key: "ton_api_key_ici"
+refresh-seconds: 30
+
+stocks:
+  - AAPL
+  - TSLA
+  - GOOGL
+  - AMZN
+  - MSFT
+  - NVDA
+  - META
