@@ -1,0 +1,33 @@
+player_command_only: "&cSorry, this command is only available for players!"
+command_dont_exist: "&cThis command does not exist"
+
+help_command:
+  list: "&b/market list &8» &fDisplay all stocks available for investment"
+  actions: "&b/market actions &8» &fDisplay your current investments"
+  reload: "&c/market reload &8» &fReload the plugin configuration"
+  update: "&a/market update &8» &fUpdate all stock items"
+
+stock_item:
+  price: "&bCurrent price : &f%price%$"
+  open: "&bOpen : &f%open%$"
+  high: "&bDay high : &f%high%$"
+  low: "&bDay low : &f%low%$"
+  close: "&bClose : &f%close%$"
+
+price_updated: "&aStock prices have been updated"
+reload: "&aThe plugin has been reloaded"
+
+price_updated_console: "&aPrices updated (&e%stocks%&a stocks)"
+
+wait_before_click: "&cPlease wait before clicking again!"
+
+back_button: "&r&4Go back"
+buy_sell_button: "&eTrade"
+
+stock_buy_success: "&a✔ Bought 1 %stock% for %price%$"
+not_enough_funds: "&c✘ Insufficient funds!"
+
+stock_sell_success: "&a✔ Sold 1 %stock% for %price%$"
+stock_not_owned: "&c✘ You do not own this stock!"
+
+price_unavailable: "&cPrice unavailable at the moment."

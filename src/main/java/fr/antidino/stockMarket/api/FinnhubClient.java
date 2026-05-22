@@ -11,7 +11,7 @@ import java.net.URL;
 
 public class FinnhubClient {
 
-    private final String apiKey;
+    private  String apiKey;
     private static final String BASE_URL = "https://finnhub.io/api/v1";
 
     public FinnhubClient(String apiKey) {
@@ -42,7 +42,9 @@ public class FinnhubClient {
             return null;
         }
     }
-
+    public void setApiKey(String apiKey) {
+        apiKey = apiKey;
+    }
     // GET générique — retourne le JSON brut sous forme de String
     private String executeGet(String targetURL) {
         HttpURLConnection connection = null;
@@ -56,7 +58,7 @@ public class FinnhubClient {
 
             int status = connection.getResponseCode();
             if (status != 200) {
-                System.err.println("[StockMarket] HTTP " + status + " pour " + targetURL);
+                System.err.println("[StockMarket] HTTP " + status + " for " + targetURL);
                 return null;
             }
 

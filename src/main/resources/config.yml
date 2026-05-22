@@ -1,6 +1,20 @@
-api-key: "ton_api_key_ici"
+# ==============================
+# Stock Market Plugin Config
+# ==============================
+
+# Finnhub API key (https://finnhub.io/)
+api-key: "your_finnhub_api_key_here"
+
+# How often stock prices are refreshed (in seconds)
 refresh-seconds: 30
 
+# Default language (fr / en)
+# Delete the “Lang” folder to change the language
+lang: "en"
+
+# ==============================
+# Stock list (tracked symbols)
+# ==============================
 stocks:
   - AAPL
   - TSLA
@@ -9,3 +23,4 @@ stocks:
   - MSFT
   - NVDA
   - META
+  - TSM

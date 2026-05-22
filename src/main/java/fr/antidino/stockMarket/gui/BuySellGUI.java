@@ -1,6 +1,7 @@
 package fr.antidino.stockMarket.gui;
 
 import fr.antidino.stockMarket.StockMarket;
+import fr.antidino.stockMarket.utils.Utils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -35,7 +36,7 @@ public class BuySellGUI implements Listener {
         // Bouton retour
         ItemStack back = new ItemStack(Material.RED_WOOL);
         ItemMeta backMeta = back.getItemMeta();
-        backMeta.setDisplayName(ChatColor.RESET + "Revenir en Arrière");
+        backMeta.setDisplayName(Utils.msg(stockMarket,"back_button"));
         back.setItemMeta(backMeta);
         inventory.setItem(0, back);
 
@@ -46,7 +47,7 @@ public class BuySellGUI implements Listener {
 
         ItemStack buyitem = new ItemStack(Material.GOLD_NUGGET);
         ItemMeta buyMeta = buyitem.getItemMeta();
-        buyMeta.setDisplayName(ChatColor.RESET + "Buy Sell");
+        buyMeta.setDisplayName(Utils.msg(stockMarket,"buy_sell_button"));
 
         List<String> lore = new ArrayList<>();
         lore.add(ChatColor.GRAY + "Vous possédez : " + ChatColor.GREEN + numberActions + " action(s)");
@@ -66,7 +67,6 @@ public class BuySellGUI implements Listener {
 
         String action = playerAction.get(player.getUniqueId());
         if (action == null) {
-            player.sendMessage("Pas d'action");
             return;}
         if (!event.getView().getTitle().equalsIgnoreCase(ChatColor.GOLD+ action + " market")){
 
@@ -79,7 +79,7 @@ public class BuySellGUI implements Listener {
 
         // Cooldown
         if (cooldown.contains(player.getUniqueId())) {
-            player.sendMessage(ChatColor.RED + "Veuillez attendre avant de recliquer !");
+            player.sendMessage(Utils.msg(stockMarket, "wait_before_click"));
             return;
         }
         cooldown.add(player.getUniqueId());
@@ -90,22 +90,21 @@ public class BuySellGUI implements Listener {
         String itemName = ChatColor.stripColor(event.getCurrentItem().getItemMeta().getDisplayName());
 
         // Bouton retour
-        if (itemName.equalsIgnoreCase("Revenir en Arrière")) {
-            new MarketGUI(player, stockMarket);
+        if (itemName.equalsIgnoreCase(ChatColor.stripColor(Utils.msg(stockMarket, "back_button")))) {
+            stockMarket.getMarketGUI().open(player,0);
             playerAction.remove(player.getUniqueId()); // nettoie
             return;
         }
 
         // Bouton achat/vente
-        if (!itemName.equalsIgnoreCase("Buy Sell")){
-
+        if (!itemName.equalsIgnoreCase(ChatColor.stripColor(Utils.msg(stockMarket, "buy_sell_button")))) {
             return;
         }
         action = ChatColor.stripColor(action);
         StockMarket.StockPrice price = stockMarket.getStockPriceMap().get(action);
         if (price == null) {
             player.sendMessage(action);
-            player.sendMessage(ChatColor.RED + "Prix indisponible pour le moment.");
+            player.sendMessage(Utils.msg(stockMarket,"price_unavailable"));
             return;
         }
 
@@ -114,19 +113,25 @@ public class BuySellGUI implements Listener {
                     player.getUniqueId(), action, 1, price.getC()
             );
             player.sendMessage(success
-                    ? ChatColor.GREEN + "✔ Acheté 1 " + action + " à " + String.format("%.2f", price.getC()) + "$"
-                    : ChatColor.RED   + "✘ Fonds insuffisants !");
+                    ? Utils.msg(stockMarket,"stock_buy_success")
+                    .replace("%stock%", action)
+                    .replace("%price%", String.format("%.2f", price.getC()))
+                    : Utils.msg(stockMarket,"not_enough_funds"));
+
 
         } else if (event.isRightClick()) {
             boolean success = stockMarket.getPortfolioManager().sell(
                     player.getUniqueId(), action, 1, price.getC()
             );
             player.sendMessage(success
-                    ? ChatColor.GREEN + "✔ Vendu 1 " + action + " à " + String.format("%.2f", price.getC()) + "$"
-                    : ChatColor.RED   + "✘ Tu ne possèdes pas cette action !");
-        }
+                    ? Utils.msg(stockMarket,"stock_sell_success")
+                    .replace("%stock%", action)
+                    .replace("%price%", String.format("%.2f", price.getC()))
+                    : Utils.msg(stockMarket,"stock_not_owned")
+            );
 
         // Rafraîchit le GUI pour mettre à jour le nombre d'actions
         open(player, action);
     }
+}
 }

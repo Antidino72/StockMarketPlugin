@@ -1,68 +1,136 @@
 package fr.antidino.stockMarket.gui;
 
 import fr.antidino.stockMarket.StockMarket;
+import fr.antidino.stockMarket.utils.Utils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-public class MarketGUI {
+public class MarketGUI implements Listener {
 
-    private final Map<ItemStack, String> actions = new HashMap<>();
+    private final StockMarket stockMarket;
+    private final Map<UUID, Integer> playerPage = new HashMap<>();
+    private static final int ITEMS_PER_PAGE = 27;
 
-    public MarketGUI(Player player, StockMarket stockMarket) {
+    public MarketGUI(StockMarket stockMarket) {
+        this.stockMarket = stockMarket;
+    }
 
-        Inventory inv = Bukkit.createInventory(
-                null,                          // ← null, pas player (sinon double inventaire)
-                9,
-                ChatColor.GOLD + "Stock Market"
-        );
+    public void open(Player player, int page) {
+        playerPage.put(player.getUniqueId(), page);
 
-        stockMarket.getStockPriceMap().forEach((symbol, stockPrice) -> {
+        List<String> symbols = new ArrayList<>(stockMarket.getStockPriceMap().keySet());
+        int total = symbols.size();
+        int start = page * ITEMS_PER_PAGE;
+        int end   = Math.min(start + ITEMS_PER_PAGE, total);
+        int totalPages = (int) Math.ceil((double) total / ITEMS_PER_PAGE);
 
-            ItemStack item = new ItemStack(Material.GOLD_INGOT);  // ← nom de variable unique
+        Inventory inv = Bukkit.createInventory(null, 36,
+                ChatColor.GOLD + "Stock Market | Page " + (page + 1));
+
+        // Remplit les actions
+        for (int i = start; i < end; i++) {
+            String symbol = symbols.get(i);
+            StockMarket.StockPrice price = stockMarket.getStockPriceMap().get(symbol);
+            if (price == null) continue;
+
+            ItemStack item = new ItemStack(Material.GOLD_INGOT);
             ItemMeta meta = item.getItemMeta();
+            if (meta == null) continue;
 
-            if (meta != null) {
-                meta.setDisplayName(ChatColor.YELLOW + "" + ChatColor.BOLD + symbol);
+            double current = price.getC();
+            double prev    = price.getPc();
+            double change  = ((current - prev) / prev) * 100;
+            String trend = change >= 0
+                    ? "&a▲ +" + String.format("%.2f", change) + "%"
+                    : "&c▼ " + String.format("%.2f", change) + "%";
+            meta.setDisplayName(
+                    Utils.msg(stockMarket,"stock_item.name").replace("%symbol%", symbol)
+            );
+            List<String> lore = new ArrayList<>();
+            lore.add(Utils.msg(stockMarket, "stock_item.price")
+                    .replace("%price%", String.format("%.2f", current)));
 
-                double current = stockPrice.getC();
-                double prev    = stockPrice.getPc();
-                double change  = ((current - prev) / prev) * 100;
-                String trend   = change >= 0
-                        ? ChatColor.GREEN + "▲ +" + String.format("%.2f", change) + "%"
-                        : ChatColor.RED   + "▼ "  + String.format("%.2f", change) + "%";
+            lore.add(Utils.msg(stockMarket, "stock_item.open")
+                    .replace("%open%", String.format("%.2f", price.getO())));
 
-                List<String> lore = new ArrayList<>();
-                lore.add(ChatColor.BLUE + "Prix actuel : "  + ChatColor.WHITE + String.format("%.2f", current) + "$");
-                lore.add(ChatColor.BLUE + "Ouverture : "    + ChatColor.WHITE + String.format("%.2f", stockPrice.getO()) + "$");
-                lore.add(ChatColor.BLUE + "Max du jour : "  + ChatColor.WHITE + String.format("%.2f", stockPrice.getH()) + "$");
-                lore.add(ChatColor.BLUE + "Min du jour : "  + ChatColor.WHITE + String.format("%.2f", stockPrice.getL()) + "$");
-                lore.add(ChatColor.BLUE + "Clôture hier : " + ChatColor.WHITE + String.format("%.2f", prev) + "$");
-                lore.add("");
-                lore.add(ChatColor.BLUE + "Variation : " + trend);
+            lore.add(Utils.msg(stockMarket, "stock_item.high")
+                    .replace("%high%", String.format("%.2f", price.getH())));
 
-                meta.setLore(lore);
-                item.setItemMeta(meta);
-            }
+            lore.add(Utils.msg(stockMarket, "stock_item.low")
+                    .replace("%low%", String.format("%.2f", price.getL())));
 
-            inv.addItem(item);
-            symbol = ChatColor.stripColor(symbol);
-            actions.put(item, symbol);
-        });                                    // ← ); pour fermer le forEach
+            lore.add(Utils.msg(stockMarket, "stock_item.close")
+                    .replace("%close%", String.format("%.2f", prev)));
+            meta.setLore(lore);
+            item.setItemMeta(meta);
+            inv.setItem(i - start, item);
+        }
+
+        // Rangée de navigation (slots 45-53)
+        // Page précédente
+        if (page > 0) {
+            ItemStack prev = new ItemStack(Material.ARROW);
+            ItemMeta prevMeta = prev.getItemMeta();
+            prevMeta.setDisplayName(ChatColor.YELLOW + "← Page précédente");
+            prev.setItemMeta(prevMeta);
+            inv.setItem(ITEMS_PER_PAGE, prev);
+        }
+
+        // Info page
+        ItemStack info = new ItemStack(Material.PAPER);
+        ItemMeta infoMeta = info.getItemMeta();
+        infoMeta.setDisplayName(ChatColor.WHITE + "Page " + (page + 1) + " / " + totalPages);
+        info.setItemMeta(infoMeta);
+        inv.setItem(ITEMS_PER_PAGE+4, info);
+
+        // Page suivante
+        if (end < total) {
+            ItemStack next = new ItemStack(Material.ARROW);
+            ItemMeta nextMeta = next.getItemMeta();
+            nextMeta.setDisplayName(ChatColor.YELLOW + "Page suivante →");
+            next.setItemMeta(nextMeta);
+            inv.setItem(ITEMS_PER_PAGE+8, next);
+        }
 
         player.openInventory(inv);
     }
 
-    public Map<ItemStack, String> getActions() {
-        return actions;
+    @EventHandler
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (!event.getView().getTitle().startsWith(ChatColor.GOLD + "Stock Market")) return;
+
+        event.setCancelled(true);
+        if (event.getCurrentItem() == null || !event.getCurrentItem().hasItemMeta()) return;
+
+        String itemName = ChatColor.stripColor(
+                event.getCurrentItem().getItemMeta().getDisplayName()
+        );
+        int currentPage = playerPage.getOrDefault(player.getUniqueId(), 0);
+
+        if (itemName.equals("← Page précédente")) {
+            open(player, currentPage - 1);
+            return;
+        }
+        if (itemName.equals("Page suivante →")) {
+            open(player, currentPage + 1);
+            return;
+        }
+
+        // Clic sur une action → ouvre BuySellGUI
+        StockMarket.StockPrice price = stockMarket.getStockPriceMap().get(itemName);
+        if (price != null) {
+            stockMarket.getBuySellGUI().open(player, itemName);
+        }
     }
 }

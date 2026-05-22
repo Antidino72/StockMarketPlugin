@@ -38,7 +38,7 @@ public class PortfolioManager {
         // Vérifie le solde (Vault ou valeur custom — ici exemple avec Vault)
         Player player = Bukkit.getPlayer(uuid);
         if(!plugin.getEconomy().has(player,total)){
-            player.sendMessage(ChatColor.RED + "You don't have enough coins to buy this!");
+            return false;
         }
         plugin.getEconomy().withdrawPlayer(player,total);
         getPortfolio(uuid).buy(symbol, quantity, currentPrice);

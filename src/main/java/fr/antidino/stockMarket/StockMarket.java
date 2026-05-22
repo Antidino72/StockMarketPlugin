@@ -2,12 +2,15 @@ package fr.antidino.stockMarket;
 
 import fr.antidino.stockMarket.api.FinnhubClient;
 import fr.antidino.stockMarket.commands.StockCommand;
-import fr.antidino.stockMarket.commands.UpdateActions;
 import fr.antidino.stockMarket.gui.BuySellGUI;
+import fr.antidino.stockMarket.gui.MarketGUI;
+import fr.antidino.stockMarket.gui.StatGUI;
 import fr.antidino.stockMarket.listenners.SelectAction;
 import fr.antidino.stockMarket.manager.MarketManager;
 import fr.antidino.stockMarket.manager.PortfolioManager;
+import fr.antidino.stockMarket.manager.lang.LoadLangFileManager;
 import net.milkbowl.vault.economy.Economy;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -21,6 +24,12 @@ public final class StockMarket extends JavaPlugin {
     private final PortfolioManager portfolioManager = new  PortfolioManager(this);
     private final BuySellGUI buySellGUI = new BuySellGUI(this);
     private Economy economy;
+    private MarketGUI marketGUI;
+    private StockCommand stockCommand;
+    private StatGUI statGUI;
+    private FinnhubClient client;
+    private LoadLangFileManager langFileManager;
+
 
     public Map<String, StockPrice> getStockPriceMap() {
         return stockPriceMap;
@@ -35,19 +44,29 @@ public final class StockMarket extends JavaPlugin {
     @Override
     public void onEnable() {
         if (!setupEconomy()) {
-            getLogger().severe("Vault ou un plugin d'économie introuvable ! Désactivation...");
+            getLogger().severe("Vault not found! Disabling...");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
         this.saveDefaultConfig();
-        FinnhubClient client = new FinnhubClient(getConfig().getString("api-key"));
+
+        client= new FinnhubClient(getConfig().getString("api-key"));
+        marketGUI = new MarketGUI(this);
         marketManager = new MarketManager(this, client);
         marketManager.start();
+        stockCommand = new StockCommand(this);
+        statGUI = new StatGUI(this);
+        langFileManager = new LoadLangFileManager(this);
+        langFileManager.load(getConfig().getString("lang"));
+
         this.getServer().getPluginManager().registerEvents(new SelectAction(this), this);
         this.getServer().getPluginManager().registerEvents(buySellGUI, this);
+        this.getServer().getPluginManager().registerEvents(marketGUI, this);
 
-        Objects.requireNonNull(getCommand("stock")).setExecutor(new StockCommand(this));
-        Objects.requireNonNull(getCommand("updateactions")).setExecutor(new UpdateActions(this));
+        Objects.requireNonNull(getCommand("market")).setExecutor(stockCommand);
+        getCommand("market").setTabCompleter(stockCommand);
+
+        getLogger().info("[StockMarket] plugin has been enabled!");
     }
 
     @Override
@@ -63,13 +82,20 @@ public final class StockMarket extends JavaPlugin {
         return economy != null;
     }
 
+    public YamlConfiguration getLangConfig() {
+        return langFileManager.getConfig();
+    }
     public Economy getEconomy() {
         return economy;
     }
+    public StatGUI getStatGUI() {return statGUI;}
     public MarketManager getMarketManager() { return marketManager; }
     public PortfolioManager getPortfolioManager() { return portfolioManager; }
     public BuySellGUI getBuySellGUI() {
         return buySellGUI;
+    }
+    public MarketGUI getMarketGUI() {
+        return marketGUI;
     }
     public static class StockPrice {
         String symbol;
